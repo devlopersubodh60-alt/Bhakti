@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bhakti Video Audio App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif;}
+
+body{
+margin:0;
+background:linear-gradient(135deg,#ff7a18,#ffb347);
+color:white;
+}
+
+.header{
+padding:14px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+.searchBox{
+display:flex;
+gap:10px;
+padding:12px;
+}
+
+.searchBox input{
+flex:1;
+padding:12px;
+border-radius:15px;
+border:none;
+font-size:16px;
+outline:none;
+}
+
+.searchBox button{
+padding:12px 18px;
+border-radius:15px;
+border:2px solid white;
+background:transparent;
+color:white;
+font-weight:bold;
+}
+
+.playerBox{
+padding:10px;
+position:relative;
+}
+
+iframe{
+width:100%;
+height:230px;
+border:none;
+border-radius:16px;
+background:black;
+}
+
+/* Fullscreen button */
+.fullBtn{
+position:absolute;
+right:20px;
+bottom:20px;
+padding:8px 12px;
+border-radius:12px;
+border:2px solid white;
+background:rgba(0,0,0,0.6);
+color:white;
+font-weight:bold;
+}
+
+.controls{
+display:flex;
+justify-content:center;
+gap:12px;
+margin-top:10px;
+}
+
+.controls button{
+padding:10px 18px;
+border-radius:20px;
+border:2px solid white;
+background:transparent;
+color:white;
+font-weight:bold;
+}
+
+.results{
+padding:10px;
+}
+
+.item{
+display:flex;
+gap:10px;
+background:rgba(255,255,255,0.18);
+padding:10px;
+border-radius:14px;
+margin-bottom:10px;
+}
+
+.item img{
+width:90px;
+border-radius:10px;
+}
+
+.footer{
+text-align:center;
+padding:10px;
+font-size:13px;
+opacity:0.8;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">🙏 Bhakti Video + Audio Player</div>
+
+<div class="searchBox">
+<input id="searchInput" placeholder="Search Bhajan / Aarti" onkeyup="liveSearch()">
+<button onclick="manualSearch()">Search</button>
+</div>
+
+<div class="playerBox">
+
+<iframe 
+id="player"
+allow="autoplay; fullscreen"
+allowfullscreen>
+</iframe>
+
+<button class="fullBtn" onclick="forceFullscreen()">⛶ FULL</button>
+
+<div class="controls">
+<button onclick="videoMode()">📺 Video</button>
+<button onclick="audioMode()">🎧 Audio</button>
+</div>
+
+</div>
+
+<div id="resultBox" class="results"></div>
+
+<div class="footer">Legal Streaming Using YouTube API</div>
+
+<script>
+
+const API_KEY = "AIzaSyC6t9SCSji9dS_RhIz1zPPQ_w44odFSKAE";
+
+let typingTimer=null;
+let currentVideoId="";
+let queue=[];
+let index=0;
+
+
+// LIVE SEARCH
+function liveSearch(){
+clearTimeout(typingTimer);
+typingTimer=setTimeout(manualSearch,500);
+}
+
+
+// SEARCH
+function manualSearch(){
+
+let q=document.getElementById("searchInput").value;
+if(q.length<2)return;
+
+fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&q=${q}+bhajan&key=${API_KEY}`)
+.then(r=>r.json())
+.then(d=>{
+
+queue=[];
+index=0;
+
+let box=document.getElementById("resultBox");
+box.innerHTML="";
+
+d.items.forEach(v=>{
+
+queue.push(v.id.videoId);
+
+let div=document.createElement("div");
+div.className="item";
+
+div.innerHTML=`
+<img src="${v.snippet.thumbnails.medium.url}">
+<div>${v.snippet.title}</div>
+`;
+
+div.onclick=()=>{
+index=queue.indexOf(v.id.videoId);
+playVideo(v.id.videoId);
+};
+
+box.appendChild(div);
+
+});
+
+});
+
+}
+
+
+// PLAY VIDEO
+function playVideo(id){
+
+currentVideoId=id;
+
+let p=document.getElementById("player");
+
+p.src=
+"https://www.youtube.com/embed/"+id+
+"?autoplay=1&controls=1&fs=1&playsinline=0&rel=0";
+
+p.onerror=()=>{
+playNext();
+};
+
+}
+
+
+// AUTO NEXT
+function playNext(){
+index++;
+if(index<queue.length){
+playVideo(queue[index]);
+}
+}
+
+
+// AUDIO MODE
+function audioMode(){
+
+if(!currentVideoId)return;
+
+let p=document.getElementById("player");
+
+p.style.height="70px";
+
+p.src=
+"https://www.youtube.com/embed/"+currentVideoId+
+"?autoplay=1&controls=1";
+
+}
+
+
+// VIDEO MODE
+function videoMode(){
+
+if(!currentVideoId)return;
+
+let p=document.getElementById("player");
+
+p.style.height="230px";
+
+p.src=
+"https://www.youtube.com/embed/"+currentVideoId+
+"?autoplay=1&controls=1&fs=1";
+
+}
+
+
+// 🔥 REAL FULLSCREEN FIX
+function forceFullscreen(){
+
+let iframe=document.getElementById("player");
+
+if(iframe.requestFullscreen){
+iframe.requestFullscreen();
+}
+else if(iframe.webkitRequestFullscreen){
+iframe.webkitRequestFullscreen();
+}
+else if(iframe.msRequestFullscreen){
+iframe.msRequestFullscreen();
+}
+
+}
+
+</script>
+
+</body>
+</html>
